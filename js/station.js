@@ -12,7 +12,7 @@ const MATS = {
 
 export const station = {
   spawn: { at: V(0, 1.2, 27), yaw: 0 }, floor: -14, layout, scenery,
-  menu: (t, wide, cam) => { const a = Math.sin(t * 0.08) * 0.16; cam.position.set((wide ? 2.75 : 3.3) + a, 1.0, wide ? 24.75 : 25.3); cam.lookAt(wide ? 2.5 : 3.45, wide ? 0.62 : 0.3, 22.4); },
+  menu: (t, wide, cam) => { const a = Math.sin(t * 0.08) * 0.16; cam.position.set((wide ? 2.75 : 3.3) + a, 1.0, wide ? 24.9 : 25.7); cam.lookAt(wide ? 2.45 : 3.45, wide ? 0.72 : 0.55, 22.4); },
 };
 
 function layout(w) {
@@ -158,8 +158,8 @@ function scenery(scene, world, renderer) {
   for (const s of world.signs) sign(scene, V(s.x + Math.sin(s.ry) * 0.046, 1.325, s.z + Math.cos(s.ry) * 0.046), s.ry, 1.8, 1.05, s.title, s.text, s.color);
   sign(scene, V(0, 5.9, 31.72), Math.PI, 12, 2.6, 'Gilla Gorilla', 'Deck 07', HOT);
   for (const [x, z, face, team, no] of world.stands) { // robots on show, in other team colours
-    const ry = face + Math.PI, r = new Avatar(scene, { team, no }), head = V(x, 1.02, z), turn = (v) => v.applyAxisAngle(V(0, 1, 0), ry).add(head), Q = (a, b, c) => new THREE.Quaternion().setFromEuler(new THREE.Euler(a, b, c)).premultiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), ry));
-    const wave = team === 'royal'; r.update(9, head, ry, [{ last: turn(V(-0.42, -0.62, -0.22)) }, { last: turn(wave ? V(0.5, 0.28, -0.2) : V(0.42, -0.6, -0.26)) }], [Q(-0.3, 0.2, 0.35), wave ? Q(1.45, 0, 0) : Q(-0.3, -0.2, -0.35)], Q(0.06, wave ? -0.2 : 0.1, 0));
+    const ry = face + Math.PI, r = new Avatar(scene, { team, no }), up = team === 'royal' ? 1.5 : 0.95, head = V(x, up, z), turn = (v) => v.applyAxisAngle(V(0, 1, 0), ry).add(head), Q = (a, b, c) => new THREE.Quaternion().setFromEuler(new THREE.Euler(a, b, c)).premultiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), ry));
+    const wave = team === 'royal'; r.update(9, head, ry, [{ last: turn(V(-0.42, -0.62, -0.22)) }, { last: turn(wave ? V(0.5, 0.28, -0.2) : V(0.42, -0.6, -0.26)) }], [Q(-0.3, 0.2, 0.35), wave ? Q(1.45, 0, 0) : Q(-0.3, -0.2, -0.35)], Q(0.06, wave ? -0.2 : 0.1, 0), up - 0.3);
     r.group.updateMatrixWorld(true); r.group.traverse((o) => { o.matrixAutoUpdate = false; });
   }
   return () => {};
