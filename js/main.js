@@ -1,22 +1,24 @@
 import * as THREE from 'three';
-import { World, buildScenery, SPAWN, SEA } from './world.js';
+import { World, island } from './world.js';
+import { station } from './station.js';
 import { Locomotion } from './locomotion.js';
 import { Avatar, HEAD_LAYER } from './avatar.js';
 import { VRInput, ScreenInput } from './input.js';
 import { startSound, thump, rush } from './sound.js';
 
 const $ = (id) => document.getElementById(id), canvas = $('view');
-await Promise.race([Promise.all([document.fonts.load('40px "Bowlby One"'), document.fonts.load('700 40px Nunito')]).catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
+await Promise.race([Promise.all([document.fonts.load('800 40px "Saira Condensed"'), document.fonts.load('600 40px "Saira Condensed"')]).catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
 
+const map = location.hash === '#island' ? island : station;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor'); renderer.xr.setFoveation(0.8);
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(75, 1, 0.04, 600), rig = new THREE.Group(); rig.add(camera); scene.add(rig);
-const world = new World(), tick = buildScenery(scene, world, renderer), loco = new Locomotion(world), avatar = new Avatar(scene);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(75, 1, 0.04, 1200), rig = new THREE.Group(); rig.add(camera); scene.add(rig);
+const world = new World(map.layout), tick = map.scenery(scene, world, renderer), loco = new Locomotion(world), avatar = new Avatar(scene, { self: true });
 const vr = new VRInput(), flat = new ScreenInput(canvas), UP = new THREE.Vector3(0, 1, 0);
 let mode = 'menu', fresh = true, last = 0, wasLocked = false, selfie = null; // selfie: the direction the see-yourself camera looks from
 
 function setSelfie(on) { selfie = on ? loco.yaw : null; camera.layers[on ? 'enable' : 'disable'](HEAD_LAYER); }
-function respawn(p) { loco.place(SPAWN.at, SPAWN.yaw, p.head, p.hands); }
+function respawn(p) { loco.place(map.spawn.at, map.spawn.yaw, p.head, p.hands); }
 function setMode(m) {
   if (m !== 'screen') setSelfie(false);
   mode = m; document.body.dataset.mode = m; flat.on = m === 'screen'; if (m !== 'screen') flat.release();
@@ -36,7 +38,7 @@ function step(time, frame) {
     if (fresh || p.reset) { respawn(p); fresh = false; }
     if (p.turn) loco.turn(p.turn, p.head);
     loco.update(dt, p.head, p.hands);
-    if (loco.head.y < SEA) { thump('splash', 9); respawn(p); }
+    if (loco.head.y < map.floor) { thump('splash', 9); respawn(p); }
     loco.hands.forEach((h, i) => { if (h.impact > 0.3) { thump(h.prim.sound, h.impact, i ? 0.5 : -0.5); if (inVR) vr.buzz(i, h.impact); } h.impact = 0; });
     rush(loco.vel.length());
     rig.position.copy(loco.pos); rig.rotation.y = loco.yaw;
@@ -47,15 +49,15 @@ function step(time, frame) {
     if (selfie !== null && !inVR) { // stand in front and look back; turning the robot shows its other sides
       camera.position.set(0.35, 0.05, -1.45).applyAxisAngle(UP, selfie - loco.yaw).add(p.head); camera.lookAt(loco.head.x, loco.head.y - 0.15, loco.head.z);
     }
-  } else if (mode === 'menu') { // slow drift past the great tree
-    const a = 1.05 + Math.sin(t * 0.07) * 0.3, wide = innerWidth > innerHeight; rig.position.set(0, 0, 0); rig.rotation.y = 0;
-    camera.position.set(Math.cos(a) * 36, 8, Math.sin(a) * 36); camera.lookAt(wide ? -6 : 0, wide ? 7 : 2, 0);
+  } else if (mode === 'menu') {
+    rig.position.set(0, 0, 0); rig.rotation.y = 0; rig.updateMatrixWorld(); map.menu(t, innerWidth > innerHeight, camera);
   }
   renderer.render(scene, camera);
 }
 renderer.setAnimationLoop(step);
 
 // ---------- buttons ----------
+addEventListener('hashchange', () => location.reload());
 $('screen').onclick = () => {
   startSound(); if (mode === 'menu') setMode('screen');
   if (!flat.touch) { wasLocked = false; try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* mouse still works without the lock */ } }

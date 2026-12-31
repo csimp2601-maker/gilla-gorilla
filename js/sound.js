@@ -9,7 +9,7 @@ export function startSound() {
   src.buffer = noise; src.loop = true; f.type = 'bandpass'; f.frequency.value = 480; f.Q.value = 0.6; wind.gain.value = 0;
   src.connect(f).connect(wind).connect(ctx.destination); src.start();
 }
-const KIND = { grass: [700, 0.09, 85, 0.5], wood: [1500, 0.05, 190, 0.9], rock: [2600, 0.04, 130, 0.6], leaf: [3400, 0.13, 70, 0.2], splash: [1100, 0.6, 60, 0.4] };
+const KIND = { metal: [3200, 0.07, 240, 1.0], glass: [5200, 0.05, 420, 0.8], grass: [700, 0.09, 85, 0.5], wood: [1500, 0.05, 190, 0.9], rock: [2600, 0.04, 130, 0.6], leaf: [3400, 0.13, 70, 0.2], splash: [1100, 0.6, 60, 0.4] };
 export function thump(kind, speed, pan = 0) {
   if (!ctx) return;
   const [cut, len, hz, tone] = KIND[kind] || KIND.grass, t = ctx.currentTime, vol = Math.min(0.5, 0.06 + speed * 0.05), out = ctx.createStereoPanner();

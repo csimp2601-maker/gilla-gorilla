@@ -1,10 +1,9 @@
-// The island. Every solid thing is a simple shape (box, cone or ball) that is used
+// The solid world, and the original island map. Every solid thing is a simple shape (box, cone or ball) that is used
 // both to draw it and to work out what your hands hit, so the two always match.
 import * as THREE from 'three';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
-export const SPAWN = { at: V(0, 1.2, 22), yaw: 0 };
-export const SEA = -3, SHORE = 32;
+const SEA = -3, SHORE = 32;
 
 const COLORS = {
   bark: ['#7d4152', '#8b4a58', '#6d3749'], plank: ['#d98a5b', '#c97a50', '#e39b68'],
@@ -14,11 +13,17 @@ const COLORS = {
 };
 const SOUND = { bark: 'wood', plank: 'wood', shelf: 'wood', rock: 'rock', cliff: 'rock', coral: 'leaf', amber: 'leaf', jade: 'leaf', ground: 'grass' };
 
+// open the game with #island at the end of the address to play here
+export const island = {
+  spawn: { at: V(0, 1.2, 22), yaw: 0 }, floor: SEA, layout: (w) => layout(w), scenery: (...a) => buildScenery(...a),
+  menu: (t, wide, cam) => { const a = 1.05 + Math.sin(t * 0.07) * 0.3; cam.position.set(Math.cos(a) * 36, 8, Math.sin(a) * 36); cam.lookAt(wide ? -6 : 0, wide ? 7 : 2, 0); },
+};
+
 let seed = 7;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 export class World {
-  constructor() { this.prims = []; this._l = V(0, 0, 0); this._n = V(0, 0, 0); this._near = { d: 0, prim: null }; layout(this); }
+  constructor(build = layout) { this.prims = []; this._l = V(0, 0, 0); this._n = V(0, 0, 0); this._near = { d: 0, prim: null }; build(this); }
   add(type, mat, pos, dims, rot) {
     const q = rot instanceof THREE.Quaternion ? rot : new THREE.Quaternion().setFromEuler(new THREE.Euler(...(rot || [0, 0, 0])));
     const R = type === 'ball' ? dims[0] : type === 'box' ? Math.hypot(...dims) : Math.hypot(Math.max(dims[0], dims[1]), dims[2]);
@@ -158,7 +163,7 @@ function paint(geo, shade) { // flat-shaded, one colour per triangle
   }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g;
 }
-export function merge(list) {
+function merge(list) {
   const out = new THREE.BufferGeometry();
   for (const name of ['position', 'normal', 'color']) {
     const total = list.reduce((n, g) => n + g.attributes[name].array.length, 0), a = new Float32Array(total); let o = 0;
@@ -168,7 +173,7 @@ export function merge(list) {
   return out;
 }
 
-export function buildScenery(scene, world, renderer) {
+function buildScenery(scene, world, renderer) {
   const parts = [], M = new THREE.Matrix4(), one = V(1, 1, 1);
   for (const s of world.prims) {
     const [a, b, c] = s.dims; let g;

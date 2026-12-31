@@ -1,19 +1,21 @@
-# Knuckle Island
+# Gilla Gorilla
 
 A WebXR game where you move only by pushing off things with your hands. No build step.
 
 **Play:** https://csimp2601-maker.github.io/gilla-gorilla/ (open it in a headset's browser for VR)
 
 - `npm start`, then open http://localhost:8080
-- `npm test` runs scripted hands against the real island
+- `npm test` runs scripted hands against the real maps
 - Headsets only allow VR on https pages (or localhost), which is why this is hosted on GitHub Pages
 
 | File | What it does |
 | --- | --- |
 | `js/locomotion.js` | Movement physics. Change `TUNE` at the top to change the feel |
-| `js/world.js` | The island: every solid shape, the signs, the look |
+| `js/station.js` | The space station: every solid shape, neon, signs, sky |
+| `js/world.js` | Collision, and the first map (add `#island` to the address to play it) |
+| `js/surface.js` | Bevelled shapes, hull textures and baked lighting |
 | `js/input.js` | VR controllers, and pretend arms for keyboard, mouse and touch |
-| `js/avatar.js` | The robot. Change `PAINT` for colours, and the part lists below it for shape |
+| `js/avatar.js` | The robot. Change `TEAMS` for colours, and the part lists below it for shape |
 | `js/sound.js` | Generated sounds |
 | `js/main.js` | Game loop, menu, entering VR |
 

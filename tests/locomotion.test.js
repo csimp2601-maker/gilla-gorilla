@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { World } from '../js/world.js';
+import { station } from '../js/station.js';
 import { Locomotion, sphereCast, TUNE } from '../js/locomotion.js';
 const V = (x, y, z) => new Vector3(x, y, z), HEAD = V(0, 1.6, 0), world = new World();
 const rest = () => [V(-0.25, 1.3, -0.3), V(0.25, 1.3, -0.3)];
@@ -43,5 +44,14 @@ test('launch speed is capped, and wild flailing never gets inside anything', () 
     run(25, (t, h) => { h.forEach((v) => { v.x += r() * 0.35; v.y += r() * 0.35; v.z += r() * 0.35; v.sub(HEAD).clampLength(0, 0.9).add(HEAD); });
       assert.ok(Number.isFinite(g.head.x)); assert.ok(world.nearest(g.head).d > 0, `head inside something at ${g.head.toArray()}`);
       if (g.hands.some((x) => x.touching)) assert.ok(g.vel.length() < TUNE.maxLaunch + 0.5); });
+  }
+});
+test('the station: start is clear, and flailing around it never gets inside anything', () => {
+  const deck = new World(station.layout); assert.ok(deck.nearest(station.spawn.at).d > 0.5);
+  let s = 9; const r = () => (s = (s * 16807) % 2147483647) / 2147483647 - 0.5;
+  for (const at of [station.spawn.at, V(-15.7, 1, 13), V(17, 1, 0), V(-6, 1, 14), V(3, 8, -8), V(16.5, 5.5, 15.6)]) {
+    const g = new Locomotion(deck), h = rest(); g.place(at, 0, HEAD, h);
+    for (let i = 0; i < 1100; i++) { h.forEach((v) => { v.x += r() * 0.35; v.y += r() * 0.35; v.z += r() * 0.35; v.sub(HEAD).clampLength(0, 0.9).add(HEAD); }); g.update(1 / 72, HEAD, h);
+      if (g.head.y < station.floor) g.place(at, 0, HEAD, h); assert.ok(deck.nearest(g.head).d > 0, `head inside something at ${g.head.toArray()}`); }
   }
 });
