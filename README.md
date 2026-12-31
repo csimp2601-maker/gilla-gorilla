@@ -20,4 +20,11 @@ A WebXR game where you move only by pushing off things with your hands. No build
 | `js/sound.js` | Generated sounds |
 | `js/main.js` | Game loop, menu, entering VR |
 
+## Quest app
+
+`download/` is the page with the APK. The app is a small shell that opens `/gilla-gorilla/?app` straight into VR, so game changes need no new APK.
+
+- `app/twa-manifest.json` holds its name, version and address. Build it with Meta's `@meta-quest/bubblewrap-cli` (target Android 34) and sign it with the original key. That key is not in this repo; an APK signed with another key cannot update the installed one.
+- `app/assetlinks.json` must be online at `https://csimp2601-maker.github.io/.well-known/assetlinks.json`, or the app will not open. That address belongs to a separate repo named `csimp2601-maker.github.io`.
+
 `vendor/` holds three.js 0.188.0 (MIT), minified.

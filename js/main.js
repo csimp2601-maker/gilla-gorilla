@@ -37,6 +37,7 @@ function step(time, frame) {
   avatar.group.visible = !!p;
   if (p) {
     if (fresh || p.reset) { respawn(p); fresh = false; }
+    if (p.moved) loco.rebase(p.head, p.hands); else { loco.toWorld(p.head, loco.head); p.back?.forEach((b, i) => b && loco.regrip(i, p.hands[i])); }
     if (p.turn) loco.turn(p.turn, p.head);
     loco.update(dt, p.head, p.hands);
     if (loco.head.y < map.floor) { thump('splash', 9); respawn(p); }
@@ -70,21 +71,25 @@ document.addEventListener('pointerlockchange', () => {
 addEventListener('keydown', (e) => { if (e.code === 'KeyV' && !e.repeat && mode === 'screen') setSelfie(selfie === null); });
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && mode === 'screen') { setMode('menu'); $('screen').textContent = 'Keep playing'; } });
 
-const vrBtn = $('vr'), note = $('note');
+const vrBtn = $('vr'), note = $('note'), inApp = new URLSearchParams(location.search).has('app'); // the installed app opens index.html?app
 function noVR(msg) { vrBtn.disabled = true; note.textContent = msg; $('screen').classList.add('main'); }
 if (!navigator.xr) noVR('To play in VR, open this page in a headset’s browser, such as Quest Browser.');
 else navigator.xr.isSessionSupported('immersive-vr').then((ok) => {
   if (!ok) return noVR('No headset found. Open this page in your headset’s browser to play in VR.');
   vrBtn.disabled = false; note.textContent = 'Clear some space around you. You will be swinging your arms.';
+  if (inApp) enterVR(); // opening the app counts as pressing the button
 }, () => noVR('VR is blocked on this page. It needs to run from its own web address.'));
-vrBtn.onclick = async () => {
-  startSound();
+async function enterVR() {
+  startSound(); if (renderer.xr.isPresenting) return;
   try {
     const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'] });
     s.addEventListener('end', () => { setMode('menu'); fresh = true; });
-    await renderer.xr.setSession(s); fresh = true; setMode('vr');
-  } catch (e) { note.textContent = 'VR did not start: ' + e.message; }
-};
+    for (const e of ['selectstart', 'squeezestart']) s.addEventListener(e, startSound); // sound may only begin after a button press
+    vr.start(); await renderer.xr.setSession(s); renderer.xr.getReferenceSpace()?.addEventListener('reset', () => { vr.moved = true; });
+    fresh = true; setMode('vr');
+  } catch (e) { note.textContent = inApp ? 'Press Enter VR to start.' : 'VR did not start: ' + e.message; }
+}
+vrBtn.onclick = enterVR;
 
 // ---------- touch ----------
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) {

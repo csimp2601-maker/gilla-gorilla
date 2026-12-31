@@ -3,24 +3,27 @@
 import * as THREE from 'three';
 import { sphereCast } from './locomotion.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
-const pose = () => ({ head: V(0, 1.6, 0), quat: new THREE.Quaternion(), hands: [V(-0.28, 1.2, -0.3), V(0.28, 1.2, -0.3)], quats: [new THREE.Quaternion(), new THREE.Quaternion()], curls: [[0, 0], [0, 0]], turn: 0, reset: false });
+const pose = () => ({ head: V(0, 1.6, 0), quat: new THREE.Quaternion(), hands: [V(-0.28, 1.2, -0.3), V(0.28, 1.2, -0.3)], quats: [new THREE.Quaternion(), new THREE.Quaternion()], curls: [[0, 0], [0, 0]], back: [false, false], moved: false, turn: 0, reset: false });
 const ROLL = [0.6, -0.6].map((r) => new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.35, 0, r)));
 
 export class VRInput {
-  constructor() { this.p = pose(); this.smooth = false; this.armed = true; this.held = {}; this.pads = [null, null]; }
+  constructor() { this.p = pose(); this.smooth = false; this.armed = true; this.pads = [null, null]; this.start(); }
+  start() { this.held = {}; this.seen = [false, false]; this.armed = true; this.moved = false; } // call for every new session
   read(dt, frame, space) {
-    const p = this.p, view = frame.getViewerPose(space); p.turn = 0; p.reset = false;
-    if (!view) return null;
-    p.head.copy(view.transform.position); p.quat.copy(view.transform.orientation);
+    const p = this.p, view = frame.getViewerPose(space); p.turn = 0; p.reset = false; p.back = [false, false];
+    if (!view) { this.seen = [false, false]; return null; } // headset off or tracking lost
+    const at = view.transform.position; p.moved = this.moved || p.head.distanceTo(at) > 0.5; this.moved = false; // recentred, or tracking jumped
+    const found = [false, false], live = [false, false];
+    p.head.copy(at); p.quat.copy(view.transform.orientation);
     for (const src of frame.session.inputSources) {
-      const i = src.handedness === 'left' ? 0 : src.handedness === 'right' ? 1 : -1; if (i < 0) continue;
+      const i = src.handedness === 'left' ? 0 : src.handedness === 'right' ? 1 : -1; if (i < 0 || src.hand) continue;
       const grip = src.gripSpace && frame.getPose(src.gripSpace, space), ray = frame.getPose(src.targetRaySpace, space);
       if (grip && ray) {
         p.quats[i].copy(ray.transform.orientation);
         p.hands[i].copy(grip.transform.position).add(V(0, 0, -0.05).applyQuaternion(p.quats[i])); // palm sits a little ahead of the controller
-        p.quats[i].multiply(ROLL[i]);
+        p.quats[i].multiply(ROLL[i]); found[i] = true;
       }
-      const pad = this.pads[i] = src.gamepad; if (!pad) continue;
+      const pad = this.pads[i] = src.gamepad; if (!pad) continue; live[i] = true;
       p.curls[i] = [pad.buttons[0]?.value || 0, pad.buttons[1]?.value || 0]; // trigger and grip close the fingers
       const pressed = (b) => { const k = i + ':' + b, now = !!pad.buttons[b]?.pressed, edge = now && !this.held[k]; this.held[k] = now; return edge; };
       if (pressed(4)) p.reset = true;                              // A or X
@@ -32,11 +35,16 @@ export class VRInput {
         else if (Math.abs(x) < 0.4) this.armed = true;
       }
     }
+    for (const i of [0, 1]) {
+      p.back[i] = found[i] && !this.seen[i]; this.seen[i] = found[i]; // just came back into view
+      if (!found[i]) { p.hands[i].set(i ? 0.25 : -0.25, -0.45, -0.2).applyAxisAngle(UP, Math.atan2(...((f) => [-f.x, -f.z])(V(0, 0, -1).applyQuaternion(p.quat)))).add(p.head); p.back[i] = true; } // rest it by your side
+      if (!live[i]) { this.pads[i] = null; p.curls[i] = [0, 0]; for (const b of [4, 5]) this.held[i + ':' + b] = false; }
+    }
     return p;
   }
   buzz(i, strength) {
-    const act = this.pads[i]?.hapticActuators?.[0];
-    try { act?.pulse?.(Math.min(1, 0.25 + strength * 0.12), 35)?.catch?.(() => {}); } catch { /* no rumble on this controller */ }
+    const pad = this.pads[i], act = pad?.hapticActuators?.[0], k = Math.min(1, 0.25 + strength * 0.12);
+    try { (act?.pulse ? act.pulse(k, 35) : pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: 35, strongMagnitude: k, weakMagnitude: k }))?.catch?.(() => {}); } catch { /* no rumble on this controller */ }
   }
 }
 

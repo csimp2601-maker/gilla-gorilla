@@ -49,7 +49,7 @@ export class Locomotion {
     this.vel = new Vector3();
     this.grounded = false;
     this.head = new Vector3();  // head, in the world
-    this.hands = [0, 1].map(() => ({ last: new Vector3(), touching: false, was: false, normal: new Vector3(0, 1, 0), prim: null, impact: 0 }));
+    this.hands = [0, 1].map(() => ({ last: new Vector3(), touching: false, was: false, normal: new Vector3(0, 1, 0), prim: null, impact: 0, ghost: false }));
     this.trail = [];
   }
   toWorld(local, out = new Vector3()) { return out.copy(local).applyAxisAngle(UP, this.yaw).add(this.pos); }
@@ -59,7 +59,19 @@ export class Locomotion {
     this.yaw = yaw; this.vel.set(0, 0, 0); this.trail = [];
     this.pos.copy(at).sub(headLocal.clone().applyAxisAngle(UP, yaw));
     this.toWorld(headLocal, this.head);
-    this.hands.forEach((h, i) => { this.toWorld(handLocals[i], h.last); h.touching = h.was = false; });
+    this.hands.forEach((h, i) => { this.toWorld(handLocals[i], h.last); h.touching = h.was = h.ghost = false; });
+  }
+  // The play space shifted under the player (recentred, or tracking jumped): stay put in the world.
+  rebase(headLocal, handLocals) {
+    this.pos.copy(this.head).sub(headLocal.clone().applyAxisAngle(UP, this.yaw)); this.vel.set(0, 0, 0); this.trail = [];
+    this.hands.forEach((h, i) => this.regrip(i, handLocals[i]));
+  }
+  // A hand that was out of sight is somewhere new. Until it is in the open it passes through things, so it cannot shove you.
+  regrip(i, local) { const h = this.hands[i]; h.last.copy(this.handTarget(local)); h.touching = h.was = false; h.ghost = true; }
+  passing(h, target) {
+    if (!h.ghost) return false;
+    if (this.world.nearest(target).d > TUNE.handRadius && !sphereCast(this.world, this.head, target.clone().sub(this.head), TUNE.handRadius).hit) h.ghost = false;
+    h.last.copy(target); h.touching = false; return true;
   }
   // Turn on the spot, around the head.
   turn(angle, headLocal) {
@@ -118,6 +130,7 @@ export class Locomotion {
     const drop = 2 * TUNE.gravity * dt * dt, push = [null, null];
     hands.forEach((h, i) => {
       const target = this.handTarget(handLocals[i]), speed = target.distanceTo(h.last) / dt;
+      if (this.passing(h, target)) return;
       const c = this.sweepHand(h, target, drop);
       h.touching = c.hit;
       if (!c.hit) return;
@@ -135,7 +148,8 @@ export class Locomotion {
 
     // 3. Settle the hands where they really ended up.
     hands.forEach((h, i) => {
-      const target = this.handTarget(handLocals[i]), c = this.sweepHand(h, target, 0);
+      const target = this.handTarget(handLocals[i]); if (h.ghost) { h.last.copy(target); return; }
+      const c = this.sweepHand(h, target, 0);
       if (c.hit) { h.last.copy(c.pos); h.normal.copy(c.normal); h.prim = c.prim; h.touching = true; }
       else h.last.copy(target);
       if (h.touching && h.last.distanceTo(target) > TUNE.unstick) {

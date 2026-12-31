@@ -1,0 +1,6 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": { "namespace": "android_app", "package_name": "io.github.csimp2601_maker.gillagorilla", "sha256_cert_fingerprints": ["FA:DF:67:1C:40:E5:72:B2:01:DA:40:CF:89:3E:58:B0:8D:11:D0:0D:12:96:88:EF:E4:FE:60:F0:CA:94:CE:25"] }
+  }
+]

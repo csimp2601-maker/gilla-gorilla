@@ -1,0 +1,11 @@
+{
+  "name": "Gilla Gorilla", "short_name": "Gilla Gorilla", "id": "/gilla-gorilla/",
+  "description": "You have no legs. Slap the deck, shove off the walls and climb a space station with your hands.",
+  "start_url": "/gilla-gorilla/?app", "scope": "/gilla-gorilla/", "display": "standalone", "orientation": "landscape",
+  "theme_color": "#070a1c", "background_color": "#070a1c", "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

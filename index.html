@@ -3,18 +3,22 @@
 <title>Gilla Gorilla</title>
 <meta name="claude:search" content="A 3D browser and VR game set on a space station arena under a pink and blue nebula. You play a floating robot who moves only by pushing off things with its hands: run on your hands, climb pipes, wall-jump a shaft and hop pads over open space. Works in a VR headset browser, or with mouse and keyboard or touch. WebXR arm-swinging locomotion, climbing playground.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><meta name="theme-color" content="#070a1c">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Saira:wght@500;700&display=swap">
 <style>
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;overflow:hidden;background:#070a1c;color:#eef3ff;color-scheme:dark;font:500 16px/1.45 Saira,system-ui,sans-serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+main,#pad{z-index:1}
 main{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(18px,4vw,52px);background:linear-gradient(to top,#070a1cf5 0,#070a1cd0 30%,#070a1c00 62%),linear-gradient(to right,#070a1cb8 0,#070a1c00 62%);overflow:auto}
 main>*{flex:none}
 h1{margin:0 0 6px;font:800 clamp(44px,10vw,104px)/.9 "Saira Condensed",Impact,sans-serif;text-wrap:balance}
 p{margin:0;max-width:44ch}
 .go{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0 10px}
 button{min-height:52px;padding:0 24px;border:0;border-radius:4px;font:700 17px Saira,system-ui,sans-serif;color:#070a1c;background:#eef3ff;cursor:pointer;touch-action:manipulation}
+a.get{display:inline-flex;align-items:center;min-height:52px;padding:0 8px;color:#7df3ff;font-weight:700;text-underline-offset:4px}
+a.get:focus-visible{outline:3px solid #7df3ff;outline-offset:3px}
 #vr:not(:disabled),.main{background:#ff6a2b}
 button:disabled{background:#ffffff26;color:#ffffffa6;cursor:default}
 button:hover:not(:disabled){filter:brightness(1.08)}
@@ -22,7 +26,7 @@ button:focus-visible{outline:3px solid #7df3ff;outline-offset:3px}
 #note{font-size:15px;color:#c6d3f5}
 dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 24px;margin:20px 0 0;padding-top:16px;border-top:1px solid #ffffff38;max-width:1000px}
 dt{font-weight:700;color:#7df3ff}dd{margin:0;font-size:15px}
-#pad{display:none}
+#pad{display:none;position:relative}
 body:not([data-mode=menu]) main{display:none}
 body.touch[data-mode=screen] #pad{display:block}
 #pad button{position:fixed;right:18px;width:84px;height:84px;padding:0;border-radius:50%;background:#eef3ffd9;user-select:none;-webkit-user-select:none}
@@ -36,7 +40,7 @@ body.touch[data-mode=screen] #pad{display:block}
 <main>
 <h1>Gilla Gorilla</h1>
 <p>You have no legs. Slap the deck, shove off the walls and squeeze the pipes to get around.</p>
-<div class="go"><button id="vr" disabled>Enter VR</button><button id="screen">Play on this screen</button></div>
+<div class="go"><button id="vr" disabled>Enter VR</button><button id="screen">Play on this screen</button><a class="get" href="download/">Get the Quest app</a></div>
 <p id="note" role="status">Loading the station</p>
 <dl>
 <div><dt>In VR</dt><dd>Push off things with your hands. Right stick turns, A or X goes back to the start, B or Y changes turning style.</dd></div>
