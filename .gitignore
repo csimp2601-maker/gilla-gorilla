@@ -3,3 +3,5 @@ node_modules/
 __pycache__/
 *.keystore
 app/build/
+desktop/dist/
+desktop/game/

@@ -1,0 +1,11 @@
+{
+  "name": "gilla-gorilla", "productName": "Gilla Gorilla", "version": "1.0.1", "private": true, "main": "main.cjs",
+  "description": "Swing around a space station with nothing but your hands.", "author": "Gilla Gorilla",
+  "scripts": { "start": "electron .", "build": "electron-builder --win --x64 --publish never" },
+  "devDependencies": { "electron": "45.8.3", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "io.github.csimp2601-maker.gillagorilla", "directories": { "output": "dist" }, "electronLanguages": ["en-US"],
+    "files": ["main.cjs", { "from": "..", "to": "game", "filter": ["index.html", "js/**", "models/**", "vendor/**", "fonts/**", "icons/**", "manifest.webmanifest"] }],
+    "win": { "target": ["portable"], "icon": "../icons/icon-512.png" }, "portable": { "artifactName": "gilla-gorilla-pc.exe" }
+  }
+}

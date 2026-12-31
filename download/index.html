@@ -1,23 +1,24 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Get Gilla Gorilla for Quest</title>
+<title>Get Gilla Gorilla</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#070a1c">
-<meta name="description" content="Download the Gilla Gorilla APK for Meta Quest, with steps to install it.">
+<meta name="description" content="Download Gilla Gorilla for Meta Quest or for a Windows PC.">
 <link rel="icon" href="../icons/icon-192.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Saira:wght@500;700&display=swap">
+<link rel="stylesheet" href="../fonts/fonts.css">
 <style>
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:#070a1c;color:#eef3ff;color-scheme:dark;font:500 17px/1.55 Saira,system-ui,sans-serif}
 .wrap{max-width:1080px;margin:0 auto;padding:clamp(18px,4vw,44px)}
 a{color:#7df3ff;text-underline-offset:4px}
-header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:24px;margin-top:12px}
+header{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:center;gap:24px;margin-top:12px}
 h1{margin:0 0 14px;font:800 clamp(44px,8vw,88px)/.92 "Saira Condensed",Impact,sans-serif;text-wrap:balance}
 h2{margin:0 0 14px;font:800 32px/1.05 "Saira Condensed",Impact,sans-serif}
 p{margin:0 0 14px;max-width:56ch}
 .robot{width:100%;height:auto;display:block;-webkit-mask:radial-gradient(closest-side,#000 72%,#0000);mask:radial-gradient(closest-side,#000 72%,#0000)}
-.big{display:inline-flex;align-items:center;min-height:60px;margin:10px 0 12px;padding:0 30px;border-radius:4px;background:#ff6a2b;color:#070a1c;font-weight:700;font-size:20px;text-decoration:none}
+.big{display:inline-flex;align-items:center;min-height:60px;margin:10px 0 12px;padding:0 24px;border-radius:4px;background:#ff6a2b;color:#070a1c;font-weight:700;font-size:20px;text-decoration:none}
 .big:hover{filter:brightness(1.08)}
 a:focus-visible{outline:3px solid #7df3ff;outline-offset:3px}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px 28px;margin-top:22px}.pick h2{margin:0 0 4px}.pick p{margin:0}
 .small{font-size:15px;color:#c6d3f5}
 section{margin-top:44px;padding-top:28px;border-top:1px solid #ffffff38}
 ol{margin:0;padding-left:1.3em}li{margin:0 0 14px;padding-left:6px;max-width:62ch}li::marker{color:#7df3ff;font-weight:700}
@@ -27,20 +28,25 @@ code{font:500 15px ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
 </style></head><body><div class="wrap">
 <a href="../">Back to the game</a>
 <header><div>
-<h1>Gilla Gorilla for Quest</h1>
-<p>Put the game in your headset’s app library. It opens straight into VR, with no browser and no menu to click.</p>
-<a class="big" href="gilla-gorilla.apk" download>Download the APK</a>
-<p class="small">Version 1.0.0, 2.4 MB, for Quest 2 and newer</p>
-<!--wait--><p class="small"><strong>Not ready yet:</strong> the app needs one more setup step on this site before it will open. Until then, play in the headset’s browser.</p><!--/wait-->
+<h1>Get Gilla Gorilla</h1>
+<p>Two versions of the same game. Pick the one for what you play on.</p>
+<div class="pick">
+<div><h2>VR headset</h2><p>For Quest 2 and newer.</p><a class="big" href="gilla-gorilla.apk" download="gilla-gorilla-vr.apk">Download for VR</a><p class="small">APK file, 2.4 MB, version 1.0.1</p></div>
+<div><h2>Windows PC</h2><p>Mouse and keyboard, no headset.</p><a class="big" href="https://github.com/csimp2601-maker/gilla-gorilla/releases/latest/download/gilla-gorilla-pc.exe">Download for PC</a><p class="small">EXE file, 108 MB, version 1.0.1</p></div>
+</div>
 </div><img class="robot" src="robot.webp" width="880" height="880" alt="An orange robot with a glowing screen for a face, waving"></header>
-<section><h2>Install it</h2>
+<section><h2>Install it on a headset</h2>
 <ol>
 <li><strong>Turn on developer mode.</strong> In the Meta Horizon app on your phone, open your headset’s settings and switch on Developer Mode. Meta asks you to register a free developer account first. Restart the headset afterwards.</li>
 <li><strong>Connect the headset to a computer</strong> with a USB cable, put it on, and allow USB debugging.</li>
-<li><strong>Send the APK across.</strong> The easy way is <a href="https://sidequestvr.com/setup-howto">SideQuest</a>: open it on the computer and drag the APK onto its window. If you use adb, run <code>adb install gilla-gorilla.apk</code> instead.</li>
-<li><strong>Open it.</strong> In the headset, open the app library, choose Unknown Sources in the filter, and pick Gilla Gorilla.</li>
+<li><strong>Send the APK across.</strong> The easy way is <a href="https://sidequestvr.com/setup-howto">SideQuest</a>: open it on the computer and drag the APK onto its window. If you use adb, run <code>adb install gilla-gorilla-vr.apk</code> instead.</li>
+<li><strong>Open it.</strong> In the headset, open the app library, choose Unknown Sources in the filter, and pick Gilla Gorilla. When the game’s window appears, press Enter VR.</li>
 </ol></section>
-<section><h2>Controls</h2>
+<section><h2>Play it on a PC</h2>
+<ol><li><strong>Open the file you downloaded.</strong> There is nothing to install.</li>
+<li><strong>If Windows shows a blue warning,</strong> choose More info, then Run anyway. It appears because the app is new and has no paid certificate.</li>
+<li><strong>Press Play on this screen.</strong> The menu lists the keys.</li></ol></section>
+<section><h2>VR controls</h2>
 <table>
 <tr><td>Push off things with your hands</td><td>Run, jump and climb</td></tr>
 <tr><td>Right stick</td><td>Turn</td></tr>
@@ -49,7 +55,9 @@ code{font:500 15px ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
 <tr><td>Trigger and grip</td><td>Close your fingers</td></tr>
 </table></section>
 <section><h2>Good to know</h2>
-<p>The app needs the internet. It loads the game from this site, so you get updates without installing it again.</p>
+<p>The VR app needs the internet. It loads the game from this site, so you get updates without installing it again. You may see the site’s address along the top of the window; that is normal.</p>
+<p>The PC app works offline. To update it, download it again.</p>
+<p>Both files are also on <a href="https://github.com/csimp2601-maker/gilla-gorilla/releases/latest">GitHub</a>.</p>
 <p>You don’t have to install anything: opening <a href="../">the game</a> in the headset’s browser and pressing Enter VR plays the same thing.</p>
 </section>
 </div></body></html>

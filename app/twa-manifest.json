@@ -14,11 +14,11 @@
   "maskableIconUrl": "https://csimp2601-maker.github.io/gilla-gorilla/icons/icon-maskable-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": { "path": "./android.keystore", "alias": "gilla" },
-  "appVersion": "1.0.0", "appVersionCode": 1,
+  "appVersion": "1.0.1", "appVersionCode": 2,
   "shortcuts": [], "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://csimp2601-maker.github.io/gilla-gorilla/manifest.webmanifest",
   "fullScopeUrl": "https://csimp2601-maker.github.io/gilla-gorilla/",
   "fallbackType": "customtabs", "features": {}, "alphaDependencies": { "enabled": false },
   "enableSiteSettingsShortcut": false, "isChromeOSOnly": false,
-  "isMetaQuest": true, "horizonOSAppMode": "immersive", "minSdkVersion": 29
+  "isMetaQuest": true, "horizonOSAppMode": "2D", "minSdkVersion": 29
 }

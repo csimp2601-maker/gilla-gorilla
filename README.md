@@ -4,6 +4,17 @@ A WebXR game where you move only by pushing off things with your hands. No build
 
 **Play:** https://csimp2601-maker.github.io/gilla-gorilla/ (open it in a headset's browser for VR)
 
+## Download
+
+| For | File |
+| --- | --- |
+| VR headset (Quest 2 and newer) | [gilla-gorilla-vr.apk](https://github.com/csimp2601-maker/gilla-gorilla/releases/latest/download/gilla-gorilla-vr.apk) |
+| Windows PC (mouse and keyboard) | [gilla-gorilla-pc.exe](https://github.com/csimp2601-maker/gilla-gorilla/releases/latest/download/gilla-gorilla-pc.exe) |
+
+[How to install them](https://csimp2601-maker.github.io/gilla-gorilla/download/)
+
+## Working on it
+
 - `npm start`, then open http://localhost:8080
 - `npm test` runs scripted hands against the real maps
 - Headsets only allow VR on https pages (or localhost), which is why this is hosted on GitHub Pages
@@ -22,9 +33,13 @@ A WebXR game where you move only by pushing off things with your hands. No build
 
 ## Quest app
 
-`download/` is the page with the APK. The app is a small shell that opens `/gilla-gorilla/?app` straight into VR, so game changes need no new APK.
+The app is a small shell that opens the game from this site, so game changes need no new APK. `download/` is the page that offers it.
 
 - `app/twa-manifest.json` holds its name, version and address. Build it with Meta's `@meta-quest/bubblewrap-cli` (target Android 34) and sign it with the original key. That key is not in this repo; an APK signed with another key cannot update the installed one.
-- `app/assetlinks.json` must be online at `https://csimp2601-maker.github.io/.well-known/assetlinks.json`, or the app will not open. That address belongs to a separate repo named `csimp2601-maker.github.io`.
+- It opens in a window. To open straight into VR instead, set `horizonOSAppMode` to `immersive`, and first put `app/assetlinks.json` online at `https://csimp2601-maker.github.io/.well-known/assetlinks.json` (that address needs a repo named `csimp2601-maker.github.io`). Without that file an immersive app does not open.
 
-`vendor/` holds three.js 0.188.0 (MIT), minified.
+## PC app
+
+`desktop/` wraps the same game files in Electron. `cd desktop && npm install && npm run build` makes `desktop/dist/gilla-gorilla-pc.exe`. The game is copied inside, so rebuild it after changing the game.
+
+`fonts/` holds Saira and Saira Condensed (Open Font License). `vendor/` holds three.js 0.188.0 (MIT), minified.
