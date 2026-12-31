@@ -44,7 +44,7 @@ function step(time, frame) {
     const turn = new THREE.Quaternion().setFromAxisAngle(UP, loco.yaw), look = new THREE.Vector3(0, 0, -1).applyQuaternion(p.quat);
     if (Math.hypot(look.x, look.z) > 0.25) avatar.yaw = Math.atan2(-look.x, -look.z);
     avatar.update(dt, loco.head, loco.yaw + (avatar.yaw || 0), loco.hands, p.quats.map((q) => turn.clone().multiply(q)), turn.clone().multiply(p.quat));
-    if (selfie !== null && !inVR) { // stand in front and look back; turning the ape shows its other sides
+    if (selfie !== null && !inVR) { // stand in front and look back; turning the robot shows its other sides
       camera.position.set(0.35, 0.05, -1.45).applyAxisAngle(UP, selfie - loco.yaw).add(p.head); camera.lookAt(loco.head.x, loco.head.y - 0.15, loco.head.z);
     }
   } else if (mode === 'menu') { // slow drift past the great tree
