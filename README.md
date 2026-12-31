@@ -8,8 +8,8 @@ A WebXR game where you move only by pushing off things with your hands. No build
 
 | For | File |
 | --- | --- |
-| VR headset (Quest 2 and newer) | [gilla-gorilla-vr.apk](https://github.com/csimp2601-maker/gilla-gorilla/releases/latest/download/gilla-gorilla-vr.apk) |
-| Windows PC (mouse and keyboard) | [gilla-gorilla-pc.exe](https://github.com/csimp2601-maker/gilla-gorilla/releases/latest/download/gilla-gorilla-pc.exe) |
+| VR headset (Quest 2 and newer) | [gilla-gorilla-vr.apk](https://github.com/csimp2601-maker/gilla-gorilla/raw/main/download/gilla-gorilla-vr.apk) |
+| Windows PC (mouse and keyboard) | [gilla-gorilla-pc.exe](https://github.com/csimp2601-maker/gilla-gorilla/raw/main/download/gilla-gorilla-pc.exe) |
 
 [How to install them](https://csimp2601-maker.github.io/gilla-gorilla/download/)
 
@@ -40,6 +40,6 @@ The app is a small shell that opens the game from this site, so game changes nee
 
 ## PC app
 
-`desktop/` wraps the same game files in Electron. `cd desktop && npm install && npm run build` makes `desktop/dist/gilla-gorilla-pc.exe`. The game is copied inside, so rebuild it after changing the game.
+`desktop/` wraps the same game files in Electron. `cd desktop && npm install && npm run build` makes `desktop/dist/gilla-gorilla-pc.exe`; copy it to `download/`. The game is copied inside, so rebuild it after changing the game.
 
 `fonts/` holds Saira and Saira Condensed (Open Font License). `vendor/` holds three.js 0.188.0 (MIT), minified.

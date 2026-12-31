@@ -4,7 +4,7 @@
   "scripts": { "start": "electron .", "build": "electron-builder --win --x64 --publish never" },
   "devDependencies": { "electron": "45.8.3", "electron-builder": "26.18.0" },
   "build": {
-    "appId": "io.github.csimp2601-maker.gillagorilla", "directories": { "output": "dist" }, "electronLanguages": ["en-US"],
+    "appId": "io.github.csimp2601-maker.gillagorilla", "directories": { "output": "dist" }, "electronLanguages": ["en-US"], "afterPack": "./trim.cjs",
     "files": ["main.cjs", { "from": "..", "to": "game", "filter": ["index.html", "js/**", "models/**", "vendor/**", "fonts/**", "icons/**", "manifest.webmanifest"] }],
     "win": { "target": ["portable"], "icon": "../icons/icon-512.png" }, "portable": { "artifactName": "gilla-gorilla-pc.exe" }
   }
