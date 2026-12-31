@@ -15,7 +15,8 @@ A WebXR game where you move only by pushing off things with your hands. No build
 | `js/world.js` | Collision, and the first map (add `#island` to the address to play it) |
 | `js/surface.js` | Bevelled shapes, hull textures and baked lighting |
 | `js/input.js` | VR controllers, and pretend arms for keyboard, mouse and touch |
-| `js/avatar.js` | The robot. Change `TEAMS` for colours, and the part lists below it for shape |
+| `js/avatar.js` | The robot's colours (`TEAMS`), pose, fingers and face |
+| `art/parts.py` | The robot's shape, one function per piece. Run `python art/build.py` after a change to rebuild `models/` |
 | `js/sound.js` | Generated sounds |
 | `js/main.js` | Game loop, menu, entering VR |
 

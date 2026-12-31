@@ -12,7 +12,7 @@ const MATS = {
 
 export const station = {
   spawn: { at: V(0, 1.2, 27), yaw: 0 }, floor: -14, layout, scenery,
-  menu: (t, wide, cam) => { const a = Math.sin(t * 0.08) * 0.16; cam.position.set((wide ? 2.75 : 3.3) + a, 1.0, wide ? 24.9 : 25.7); cam.lookAt(wide ? 2.45 : 3.45, wide ? 0.72 : 0.55, 22.4); },
+  menu: (t, wide, cam) => { const a = Math.sin(t * 0.08) * 0.16; cam.position.set((wide ? 2.75 : 3.3) + a, 1.0, wide ? 24.9 : 25.7); cam.lookAt(wide ? 2.45 : 3.45, wide ? 0.84 : 0.66, 22.4); },
 };
 
 function layout(w) {
@@ -157,12 +157,18 @@ function scenery(scene, world, renderer) {
 
   for (const s of world.signs) sign(scene, V(s.x + Math.sin(s.ry) * 0.046, 1.325, s.z + Math.cos(s.ry) * 0.046), s.ry, 1.8, 1.05, s.title, s.text, s.color);
   sign(scene, V(0, 5.9, 31.72), Math.PI, 12, 2.6, 'Gilla Gorilla', 'Deck 07', HOT);
-  for (const [x, z, face, team, no] of world.stands) { // robots on show, in other team colours
-    const ry = face + Math.PI, r = new Avatar(scene, { team, no }), up = team === 'royal' ? 1.5 : 0.95, head = V(x, up, z), turn = (v) => v.applyAxisAngle(V(0, 1, 0), ry).add(head), Q = (a, b, c) => new THREE.Quaternion().setFromEuler(new THREE.Euler(a, b, c)).premultiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), ry));
-    const wave = team === 'royal'; r.update(9, head, ry, [{ last: turn(V(-0.42, -0.62, -0.22)) }, { last: turn(wave ? V(0.5, 0.28, -0.2) : V(0.42, -0.6, -0.26)) }], [Q(-0.3, 0.2, 0.35), wave ? Q(1.45, 0, 0) : Q(-0.3, -0.2, -0.35)], Q(0.06, wave ? -0.2 : 0.1, 0), up - 0.3);
-    r.group.updateMatrixWorld(true); r.group.traverse((o) => { o.matrixAutoUpdate = false; });
-  }
-  return () => {};
+  // robots on show, in other team colours: one waves, one hangs in the air, one is down on all fours
+  const show3 = world.stands.map(([x, z, face, team, no], n) => {
+    const r = new Avatar(scene, { team, no }), ry = face + Math.PI, up = team === 'volt' ? 0.92 : 1.62, axis = V(0, 1, 0), spin = new THREE.Quaternion().setFromAxisAngle(axis, ry); r.mood = team === 'royal' ? 1 : 0;
+    const q = (a, b, c) => new THREE.Quaternion().setFromEuler(new THREE.Euler(a, b, c)).premultiply(spin);
+    return (t, dt) => {
+      const s = Math.sin(t * 1.7 + n * 2), head = V(x, up + (up > 1 ? s * 0.025 : 0), z), at = (v) => ({ last: v.applyAxisAngle(axis, ry).add(head) }), k = Math.sin(t * 5.5) * Math.max(0, Math.sin(t * 0.7));
+      if (team === 'volt') { const down = (v) => ({ ...at(v), touching: true, normal: V(0, 1, 0) }); const l = down(V(-0.40, 0, -0.20)), g = down(V(0.42, 0, -0.10)); l.last.y = g.last.y = 0.35; r.update(dt, head, ry, [l, g], [q(0, 0.2, 0), q(0, -0.2, 0)], q(0.05 + s * 0.03, Math.sin(t * 0.5) * 0.35, 0.05), 0.62); }
+      else if (team === 'royal') r.update(dt, head, ry, [at(V(-0.40, -0.80, -0.10)), at(V(0.52 + k * 0.05, 0.16, -0.22))], [q(-1.1, 0.2, 0.3), q(1.45, 0, -k * 0.35)], q(0.02, -0.15, -0.06 + k * 0.03), 1.3, undefined, [[0.25, 0.35], [-0.25, -0.25]]);
+      else r.update(dt, head, ry, [at(V(-0.42, -0.82, -0.12)), at(V(0.42, -0.80, -0.16))], [q(-1.2, 0.3, 0.5), q(-1.2, -0.3, -0.5)], q(-0.04, Math.sin(t * 0.4) * 0.3, 0), 1.3, undefined, [[0.5, 0.7], [0.5, 0.7]]);
+    };
+  });
+  let was = 0; show3.forEach((f) => f(0, 9)); return (t) => { const dt = Math.min(0.05, Math.max(0, t - was)); was = t; show3.forEach((f) => f(t, dt)); };
 }
 
 function sign(scene, at, ry, w, h, title, text, color) {

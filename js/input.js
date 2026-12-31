@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { sphereCast } from './locomotion.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
-const pose = () => ({ head: V(0, 1.6, 0), quat: new THREE.Quaternion(), hands: [V(-0.28, 1.2, -0.3), V(0.28, 1.2, -0.3)], quats: [new THREE.Quaternion(), new THREE.Quaternion()], turn: 0, reset: false });
+const pose = () => ({ head: V(0, 1.6, 0), quat: new THREE.Quaternion(), hands: [V(-0.28, 1.2, -0.3), V(0.28, 1.2, -0.3)], quats: [new THREE.Quaternion(), new THREE.Quaternion()], curls: [[0, 0], [0, 0]], turn: 0, reset: false });
 const ROLL = [0.6, -0.6].map((r) => new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.35, 0, r)));
 
 export class VRInput {
@@ -21,6 +21,7 @@ export class VRInput {
         p.quats[i].multiply(ROLL[i]);
       }
       const pad = this.pads[i] = src.gamepad; if (!pad) continue;
+      p.curls[i] = [pad.buttons[0]?.value || 0, pad.buttons[1]?.value || 0]; // trigger and grip close the fingers
       const pressed = (b) => { const k = i + ':' + b, now = !!pad.buttons[b]?.pressed, edge = now && !this.held[k]; this.held[k] = now; return edge; };
       if (pressed(4)) p.reset = true;                              // A or X
       if (pressed(5)) this.smooth = !this.smooth;                  // B or Y

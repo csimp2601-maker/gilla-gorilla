@@ -2,12 +2,13 @@ import * as THREE from 'three';
 import { World, island } from './world.js';
 import { station } from './station.js';
 import { Locomotion, sphereCast } from './locomotion.js';
-import { Avatar, HEAD_LAYER } from './avatar.js';
+import { Avatar, HEAD_LAYER, loadRobot } from './avatar.js';
 import { VRInput, ScreenInput } from './input.js';
 import { startSound, thump, rush } from './sound.js';
 
-const $ = (id) => document.getElementById(id), canvas = $('view');
-await Promise.race([Promise.all([document.fonts.load('800 40px "Saira Condensed"'), document.fonts.load('600 40px "Saira Condensed"')]).catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
+const $ = (id) => document.getElementById(id), canvas = $('view'), robot = loadRobot();
+robot.catch(() => { $('note').textContent = 'The robot did not load. Check your connection and refresh the page.'; });
+await Promise.race([Promise.all([document.fonts.load('800 40px "Saira Condensed"'), document.fonts.load('600 40px "Saira Condensed"')]).catch(() => {}), new Promise((r) => setTimeout(r, 1500))]); await robot;
 
 const map = location.hash === '#island' ? island : station;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -46,7 +47,7 @@ function step(time, frame) {
     const turn = new THREE.Quaternion().setFromAxisAngle(UP, loco.yaw), look = new THREE.Vector3(0, 0, -1).applyQuaternion(p.quat);
     if (Math.hypot(look.x, look.z) > 0.25) avatar.yaw = Math.atan2(-look.x, -look.z);
     avatar.update(dt, loco.head, loco.yaw + (avatar.yaw || 0), loco.hands, p.quats.map((q) => turn.clone().multiply(q)), turn.clone().multiply(p.quat),
-      loco.head.y - sphereCast(world, loco.head, new THREE.Vector3(0, -1.5, 0), 0.08).pos.y + 0.08, loco.vel);
+      loco.head.y - sphereCast(world, loco.head, new THREE.Vector3(0, -1.5, 0), 0.08).pos.y + 0.08, loco.vel, p.curls);
     if (selfie !== null && !inVR) { // stand in front and look back; turning the robot shows its other sides
       camera.position.set(0.35, 0.05, -1.45).applyAxisAngle(UP, selfie - loco.yaw).add(p.head); camera.lookAt(loco.head.x, loco.head.y - 0.15, loco.head.z);
     }

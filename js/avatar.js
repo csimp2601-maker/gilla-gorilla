@@ -1,146 +1,149 @@
-// The robots. Shapes are lists of armour plates, so reshaping one means changing numbers here.
+// The robot. The shape comes from models/robot.bin, made by art/build.py; this file colours it, poses it and brings it to life.
 import * as THREE from 'three';
-import { Builder, surface, card } from './surface.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
+import { card } from './surface.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), DOWN = V(0, -1, 0), Q = () => new THREE.Quaternion();
 
 export const HEAD_LAYER = 3; // your own camera skips this layer, so you never see the inside of your head
-export const TEAMS = {
-  ember: { main: '#f2410c', trim: '#161d4d', pale: '#f3efe8', glow: '#7df3ff' },
-  volt: { main: '#9fe01a', trim: '#43128a', pale: '#f3f6e8', glow: '#ff7bf0' },
-  royal: { main: '#6a22e0', trim: '#ffb300', pale: '#f1ecff', glow: '#9dffcf', ink: '#1c0b45' },
-  frost: { main: '#e6ebf2', trim: '#d0123c', pale: '#2a3140', glow: '#ff9d5c', ink: '#ffffff' },
+export const TEAMS = { // main paint, second paint, light panels, lights, number
+  ember: { main: '#f03a08', trim: '#131a4a', pale: '#efe9df', glow: '#5fe9ff', ink: '#ffffff' },
+  volt: { main: '#8fd60f', trim: '#3a0f80', pale: '#eef2e2', glow: '#ff6bee', ink: '#ffffff' },
+  royal: { main: '#5a1bd6', trim: '#ffab00', pale: '#e9e3fa', glow: '#7dffc4', ink: '#1c0b45' },
+  frost: { main: '#dfe5ee', trim: '#d00c36', pale: '#262c3b', glow: '#ff9340', ink: '#ffffff' },
 };
-const FINISH = { main: { rough: 0.34, metal: 0.12 }, trim: { rough: 0.38, metal: 0.15 }, pale: { rough: 0.4, metal: 0.05 }, dark: { color: '#1b1e27', rough: 0.5, metal: 0.55 }, steel: { color: '#6b7280', rough: 0.34, metal: 0.85 }, visor: { color: '#05070d', rough: 0.07, metal: 0.3 }, glow: { glow: 1.7 } };
-const UPPER = 0.4, LOWER = 0.42, SHOULDER = [0.234, -0.128, 0.004];
+const UPPER = 0.4, LOWER = 0.42, SHOULDER = [0.244, -0.128, 0.004], NECK_LOW = V(0, -0.168, 0.2), NECK_HIGH = V(0, -0.195, 0.115), SKULL = V(0, -0.098, 0.085), RINGS = 4;
+const FINGERS = [[-0.0368, 0.95, 0.12], [-0.0123, 1.05, 0.04], [0.0123, 0.99, -0.04], [0.0368, 0.83, -0.12]]; // across the palm, size, splay
 
-// Each part is one shape, a finish, and `at` [right, up, back] in metres. `pair` mirrors it.
-//   hull  stacked plate, see Builder.hull      bar  small block [half-width, half-height, half-depth]
-//   drum  [radius, half-length, sides] lying sideways; `up` stands it upright, `fore` points it forward
-const LAY = [Math.PI / 2, 0, 0]; // lays a hull down so it runs front to back; its "depth" becomes height
-const HEAD = [ // measured from between the eyes; long and flat, like a camera housing
-  { hull: [[-0.104, 0.144, 0.057, 0.016, 0], [-0.070, 0.152, 0.064, 0.020, -0.004], [0.030, 0.150, 0.078, 0.030, -0.018, 0.86], [0.150, 0.144, 0.074, 0.032, -0.016, 0.82], [0.250, 0.112, 0.050, 0.028, -0.008, 0.82], [0.288, 0.078, 0.028, 0.018, 0]], f: 'main', at: [0, 0, 0], tilt: LAY },
-  { hull: [[-0.110, 0.126, 0.041, 0.016], [-0.100, 0.130, 0.045, 0.018]], f: 'visor', at: [0, -0.001, 0], tilt: LAY },
-  { bar: [0.032, 0.0095, 0.003], f: 'glow', at: [0.064, 0.006, -0.1115], tilt: [0, 0, 0.28], pair: true }, { bar: [0.0095, 0.0095, 0.003], f: 'glow', at: [0.037, -0.011, -0.1117], tilt: [0, 0, 0.28], pair: true },
-  { bar: [0.150, 0.004, 0.110], f: 'dark', at: [0, -0.030, 0.090] }, // side seam
-  { hull: [[-0.104, 0.060, 0.086, 0.020, 0.012], [-0.056, 0.094, 0.142, 0.030, 0]], f: 'dark', at: [0, 0, 0.082] }, { hull: [[-0.088, 0.046, 0.010, 0.006], [-0.060, 0.062, 0.012, 0.006, -0.010]], f: 'pale', at: [0, 0, -0.054] },
-  { hull: [[-0.060, 0.026, 0.012, 0.006, 0.010], [0.120, 0.022, 0.010, 0.006, 0]], f: 'pale', at: [0, 0.100, 0], tilt: LAY }, { hull: [[-0.050, 0.026, 0.012, 0.006, 0.010], [0.110, 0.020, 0.010, 0.006, 0.002]], f: 'trim', at: [0.062, 0.094, 0], tilt: LAY, pair: true },
-  { drum: [0.034, 0.008, 6], f: 'dark', at: [0.146, 0.012, 0.100], pair: true }, { drum: [0.020, 0.011, 6], f: 'trim', at: [0.146, 0.012, 0.100], pair: true }, { drum: [0.008, 0.013, 6], f: 'glow', at: [0.146, 0.012, 0.100], pair: true },
-  { hull: [[0, 0.012, 0.016, 0.004], [0.026, 0.009, 0.012, 0.004]], f: 'dark', at: [0.096, 0.074, 0.150] }, { hull: [[0.020, 0.0045, 0.0045, 0.0015], [0.120, 0.0035, 0.0035, 0.0012, 0.010]], f: 'steel', at: [0.096, 0.074, 0.150] }, { bar: [0.006, 0.010, 0.006], f: 'glow', at: [0.096, 0.200, 0.161] },
-  { bar: [0.044, 0.010, 0.006], f: 'dark', at: [0, 0.002, 0.287] }, { bar: [0.036, 0.004, 0.008], f: 'glow', at: [0, 0.002, 0.288] },
-];
-const NECK_BASE = [0, -0.205, 0.125], WAIST = [0, -0.385, -0.018];
-const BODY = [ // the chest, measured from the base of the neck
-  { hull: [[-0.415, 0.062, 0.050, 0.020, -0.040], [-0.322, 0.112, 0.098, 0.034, -0.030], [-0.240, 0.164, 0.150, 0.048, 0, 0.88], [-0.128, 0.176, 0.156, 0.050, 0.002, 0.84], [-0.046, 0.168, 0.128, 0.044, 0.022, 0.80], [0.004, 0.126, 0.080, 0.032, 0.046, 0.80]], f: 'main', at: [0, 0, 0] },
-  { hull: [[-0.262, 0.056, 0.014, 0.012, 0.010], [-0.236, 0.074, 0.016, 0.016, 0], [-0.142, 0.074, 0.016, 0.016, -0.003], [-0.114, 0.056, 0.014, 0.012, 0.006]], f: 'dark', at: [0, 0, -0.146] }, // flat chest plate
-  { hull: [[-0.246, 0.044, 0.008, 0.010, 0.004], [-0.230, 0.060, 0.008, 0.012, 0], [-0.148, 0.060, 0.008, 0.012, -0.002], [-0.130, 0.044, 0.008, 0.010, 0.002]], f: 'trim', at: [0, 0, -0.162] },
-  { hull: [[-0.340, 0.022, 0.008, 0.006, 0.030], [-0.272, 0.052, 0.008, 0.010, -0.018]], f: 'pale', at: [0, 0, -0.128] }, // belly guard
-  { bar: [0.006, 0.030, 0.005], f: 'glow', at: [0.102, -0.236, -0.146], tilt: [0, -0.35, -0.32], pair: true },
-  { drum: [0.066, 0.012, 8], f: 'dark', at: [0.176, -0.128, 0.004], pair: true }, { drum: [0.054, 0.017, 8], f: 'glow', at: [0.176, -0.128, 0.004], pair: true }, { drum: [0.046, 0.021, 8], f: 'dark', at: [0.176, -0.128, 0.004], pair: true },
-  { hull: [[-0.250, 0.070, 0.008, 0.02, -0.004], [-0.222, 0.124, 0.008, 0.024], [-0.090, 0.124, 0.008, 0.024, 0.002], [-0.058, 0.092, 0.008, 0.02, -0.006]], f: 'trim', at: [0, 0, 0.156] }, // number plate
-  { hull: [[-0.330, 0.020, 0.026, 0.008, -0.030], [-0.262, 0.030, 0.034, 0.012, 0]], f: 'dark', at: [0, 0, 0.128] }, ...[0, 1, 2].map((i) => ({ bar: [0.004, 0.015, 0.004], f: 'dark', at: [0.066 + i * 0.015, -0.276, 0.118 - i * 0.003], tilt: [0.5, 0, 0], pair: true })), { bar: [0.007, 0.018, 0.005], f: 'glow', at: [0.048, -0.306, 0.088], tilt: [0.7, 0, 0], pair: true },
-  { hull: [[-0.030, 0.040, 0.044, 0.014], [0.014, 0.034, 0.036, 0.012, 0.004]], f: 'dark', at: [0, 0, 0] },
-];
-const TAIL = [ // waist and hips, measured from the waist joint so they can swing
-  ...[0, 1, 2, 3, 4].map((i) => ({ hull: [[-0.013, 0.046, 0.042, 0.014], [0, 0.054, 0.050, 0.016], [0.013, 0.046, 0.042, 0.014]], f: i % 2 ? 'steel' : 'dark', at: [0, 0.012 - i * 0.025, 0] })), { bar: [0.012, 0.056, 0.010], f: 'trim', at: [0, -0.040, 0.050] },
-  { hull: [[-0.345, 0.050, 0.036, 0.016, 0.010], [-0.330, 0.058, 0.044, 0.018, 0.008], [-0.205, 0.096, 0.080, 0.026, -0.006], [-0.160, 0.106, 0.078, 0.028, -0.006], [-0.078, 0.062, 0.056, 0.022, 0]], f: 'main', at: [0, 0, 0] },
-  { hull: [[-0.320, 0.026, 0.006, 0.006, 0.040], [-0.208, 0.044, 0.006, 0.010, 0], [-0.160, 0.046, 0.006, 0.010, 0], [-0.100, 0.026, 0.006, 0.006, 0.018]], f: 'pale', at: [0, 0, -0.086] },
-  { hull: [[-0.200, 0.004, 0.018, 0.003, 0.034], [-0.130, 0.006, 0.046, 0.005, 0.016], [0.010, 0.006, 0.058, 0.005, 0], [0.066, 0.004, 0.026, 0.003, -0.010]], f: 'main', at: [0.138, -0.190, 0.004], tilt: [0, 0, 0.20], pair: true }, // hip fins
-  { hull: [[-0.120, 0.002, 0.022, 0.001, 0.014], [0.006, 0.002, 0.034, 0.001, 0]], f: 'trim', at: [0.1445, -0.190, 0.004], tilt: [0, 0, 0.20], pair: true }, { drum: [0.018, 0.020, 6], f: 'dark', at: [0.118, -0.190, 0], pair: true },
-  { bar: [0.026, 0.004, 0.016], f: 'glow', at: [0, -0.345, 0.010] }, { bar: [0.020, 0.008, 0.005], f: 'glow', at: [0, -0.190, 0.072] },
-];
-const HAND = [ // fingers point forward, palm faces down; the thumb is added below
-  { hull: [[-0.020, 0.040, 0.046, 0.012], [-0.004, 0.047, 0.054, 0.014], [0.012, 0.044, 0.050, 0.014]], f: 'dark', at: [0, 0, 0] },
-  { hull: [[0.008, 0.050, 0.044, 0.014], [0.022, 0.046, 0.038, 0.014], [0.030, 0.030, 0.026, 0.012]], f: 'main', at: [0, 0, 0.004] },
-  { bar: [0.020, 0.003, 0.007], f: 'glow', at: [0, 0.031, 0.006] }, { drum: [0.020, 0.004, 8], f: 'glow', at: [0, -0.022, 0.002], up: true },
-  ...[-1.5, -0.5, 0.5, 1.5].flatMap((i) => { const s = 1 - Math.abs(i - 0.3) * 0.1, x = i * 0.0245, t = [0, -i * 0.08, 0]; return [
-    { bar: [0.0105, 0.0105, 0.024 * s], f: 'dark', at: [x, 0.002, -0.062], tilt: t }, { bar: [0.0115, 0.005, 0.015 * s], f: 'main', at: [x, 0.012, -0.062], tilt: t },
-    { bar: [0.0095, 0.0095, 0.019 * s], f: 'steel', at: [x * 1.05, -0.002, -0.062 - 0.044 * s], tilt: [0.18, t[1], 0] }, { bar: [0.0098, 0.0095, 0.010], f: 'dark', at: [x * 1.08, -0.007, -0.062 - 0.070 * s], tilt: [0.34, t[1], 0] }]; }),
-];
-const THUMB = [{ bar: [0.012, 0.012, 0.022], f: 'dark', at: [0.054, -0.006, -0.012], tilt: [0, -0.75, 0] }, { bar: [0.0105, 0.0105, 0.017], f: 'steel', at: [0.078, -0.008, -0.036], tilt: [0, -0.55, 0] }];
-// Arm pieces run from one joint (-0.5) to the next (+0.5) and are stretched to fit. x is the elbow's hinge.
-const UPPER_ARM = [ // shoulder at the bottom, elbow at the top
-  { hull: [[-0.5, 0.026, 0.028, 0.010], [-0.36, 0.036, 0.040, 0.012], [0.14, 0.035, 0.038, 0.012], [0.20, 0.024, 0.026, 0.009], [0.5, 0.021, 0.022, 0.008]], f: 'dark', at: [0, 0, 0] },
-  { hull: [[-0.30, 0.004, 0.022, 0.003], [0.08, 0.004, 0.020, 0.003]], f: 'steel', at: [0.036, 0, 0], pair: true }, { hull: [[-0.28, 0.020, 0.004, 0.003], [0.04, 0.018, 0.004, 0.003]], f: 'trim', at: [0, 0, 0.040] },
-  { hull: [[0.215, 0.027, 0.029, 0.009], [0.245, 0.027, 0.029, 0.009]], f: 'glow', at: [0, 0, 0] },
-];
-const FOREARM = [ // wrist at the bottom, elbow at the top
-  { hull: [[-0.5, 0.021, 0.021, 0.007], [-0.40, 0.024, 0.024, 0.008], [0.5, 0.022, 0.022, 0.008]], f: 'dark', at: [0, 0, 0] },
-  { hull: [[-0.42, 0.028, 0.030, 0.010], [-0.36, 0.033, 0.036, 0.011], [0.06, 0.041, 0.049, 0.015, 0.006], [0.26, 0.043, 0.052, 0.016, 0.010], [0.40, 0.034, 0.030, 0.012, 0.030]], f: 'main', at: [0, 0, 0] },
-  { hull: [[-0.28, 0.013, 0.010, 0.005, 0.034], [0.14, 0.021, 0.012, 0.007, 0.054], [0.36, 0.015, 0.009, 0.005, 0.054], [0.50, 0.006, 0.006, 0.003, 0.050]], f: 'pale', at: [0, 0, 0] },
-  { hull: [[-0.450, 0.027, 0.028, 0.009], [-0.428, 0.027, 0.028, 0.009]], f: 'glow', at: [0, 0, 0] }, { hull: [[-0.16, 0.006, 0.014, 0.003], [0.10, 0.008, 0.020, 0.004]], f: 'dark', at: [0.041, 0, 0.006], pair: true },
-  { hull: [[0.16, 0.0445, 0.052, 0.016, 0.009], [0.20, 0.0450, 0.053, 0.016, 0.010]], f: 'trim', at: [0, 0, 0] },
-];
-const SHOULDER_JOINT = [ // tall caps that hang over the arm
-  { drum: [0.044, 0.040, 8], f: 'dark', at: [-0.004, 0, 0] }, { drum: [0.024, 0.046, 8], f: 'steel', at: [0, 0, 0] },
-  { hull: [[-0.120, 0.008, 0.044, 0.006, 0], [-0.040, 0.014, 0.070, 0.012, 0], [0.046, 0.018, 0.074, 0.016, 0], [0.078, 0.012, 0.060, 0.010, 0]], f: 'main', at: [0.056, 0, 0], tilt: [0, 0, 0.16] },
-  { hull: [[0.050, 0.044, 0.074, 0.016], [0.076, 0.038, 0.062, 0.018, 0]], f: 'main', at: [0.014, 0.004, 0], tilt: [0, 0, -0.10] },
-  { hull: [[-0.064, 0.003, 0.060, 0.010], [0.036, 0.003, 0.066, 0.012]], f: 'trim', at: [0.074, 0.002, 0], tilt: [0, 0, 0.16] },
-];
-const ELBOW = [{ drum: [0.031, 0.036, 8], f: 'dark', at: [0, 0, 0] }, { drum: [0.020, 0.040, 8], f: 'trim', at: [0, 0, 0] }, { drum: [0.008, 0.043, 8], f: 'glow', at: [0, 0, 0] }];
-const NECK = [0, 1, 2, 3].map((i) => ({ hull: [[-0.5 + i * 0.25, 0.022, 0.024, 0.008], [-0.38 + i * 0.25, 0.028, 0.030, 0.010], [-0.26 + i * 0.25, 0.022, 0.024, 0.008]], f: i % 2 ? 'steel' : 'dark', at: [0, 0, 0] }));
+// ---------- loading ----------
+let model;
+export async function loadRobot() {
+  if (model) return;
+  const at = (f) => new URL('../models/' + f, import.meta.url), loader = new THREE.TextureLoader();
+  const tex = async (f) => { const t = await loader.loadAsync(at(f).href); t.flipY = false; t.anisotropy = 4; return t; };
+  const get = async () => { const r = await fetch(at('robot.bin')); if (!r.ok) throw new Error('robot.bin ' + r.status); return r.arrayBuffer(); };
+  const [buf, normal, mask, surf] = await Promise.all([get(), tex('robot-normal.webp'), tex('robot-mask.webp'), tex('robot-surface.webp')]);
+  const n = new Uint32Array(buf, 0, 1)[0], index = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), o = 4 + n;
+  const open = (e) => ({ ...e, pos: new Uint16Array(buf, o + e.p, e.n * 3), nor: new Int8Array(buf, o + e.q, e.n * 3), uv: new Uint16Array(buf, o + e.u, e.n * 2), idx: new Uint16Array(buf, o + e.i, e.t) });
+  const each = (list) => Object.fromEntries(Object.entries(list).map(([k, e]) => [k, open(e)]));
+  model = { parts: each(index.parts), patches: each(index.patches), normal, mask, surf, geo: {} };
+}
 
-let paint;
-function build(list, team, side = 1) {
-  const b = new Builder(), lie = new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI / 2), fore = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), Math.PI / 2);
-  for (const p of list) for (const s of p.pair ? [side, -side] : [side]) {
-    const [x, y, z] = p.at, [a, c, r] = p.tilt || [0, 0, 0], q = new THREE.Quaternion().setFromEuler(new THREE.Euler(a, c * s, r * s));
-    b.style({ color: TEAMS[team][p.f], ...FINISH[p.f] });
-    if (p.drum) { const [R, h, n] = p.drum, e = Math.min(0.004, h * 0.4); b.at(V(x * s, y, z), p.up ? q : q.multiply(p.fore ? fore : lie)).spin([[0, -h], [R - e, -h], [R, -h + e], [R, h - e], [R - e, h], [0, h]], n, 9); }
-    else if (p.bar) { const [w, h, d] = p.bar, e = Math.min(w, h, d) * 0.45; b.at(V(x * s, y, z), q).hull([[-h, w - e, d - e, e], [-h + e, w, d, e], [h - e, w, d, e], [h, w - e, d - e, e]]); }
-    else b.at(V(x * s, y, z), q).hull(p.hull);
+// ---------- skeleton: every piece is stiff and hangs off one bone ----------
+const BONES = ['head', 'neck', 'body', ...Array.from({ length: RINGS }, (_, i) => 'ring' + i), 'hips'];
+for (const s of ['L', 'R']) { BONES.push('shoulder' + s, 'upper' + s, 'elbow' + s, 'lower' + s, 'hand' + s); for (let f = 0; f < 4; f++) for (let k = 0; k < 3; k++) BONES.push(`f${f}${k}${s}`); BONES.push('t0' + s, 't1' + s); }
+const pieces = { head: [['head', 'head'], ['neck', 'neck']], rest: [['body', 'body'], ['hips', 'hips', 1, V(0, 0.096, 0)]] };
+for (let i = 0; i < RINGS; i++) pieces.rest.push(['waist', 'ring' + i, 1 - i * 0.03]);
+for (const s of ['L', 'R']) {
+  for (const [p, b] of [['shoulder', 'shoulder'], ['upper', 'upper'], ['elbow', 'elbow'], ['fore', 'lower'], ['palm', 'hand']]) pieces.rest.push([p, b + s]);
+  FINGERS.forEach(([, size], f) => { for (let k = 0; k < 3; k++) pieces.rest.push(['finger' + (k + 1), `f${f}${k}${s}`, size]); });
+  pieces.rest.push(['finger1', 't0' + s, 1.12], ['finger3', 't1' + s, 1.2]);
+}
+const marks = { face: [['face', 'head']], no: [['chest', 'body'], ['back', 'body'], ['arm', 'shoulderR'], ['arm', 'shoulderL']] };
+function shape(name) { // one mesh from many pieces, shared by every robot
+  if (model.geo[name]) return model.geo[name];
+  const list = pieces[name] || marks[name], src = pieces[name] ? model.parts : model.patches, P = [], N = [], U = [], B = [], I = [];
+  for (const [part, bone, size = 1, move = V()] of list) {
+    const e = src[part], b = BONES.indexOf(bone), flip = bone.endsWith('L') ? -1 : 1, base = P.length / 3, keep = name === 'no' && flip < 0; // keep: numbers must not read backwards
+    for (let i = 0; i < e.n; i++) {
+      const [x, y, z] = [0, 1, 2].map((k) => (e.lo[k] + e.pos[i * 3 + k] / 65535 * e.span) * size + move.getComponent(k));
+      P.push(x * flip, y, z); N.push(e.nor[i * 3] / 127 * flip, e.nor[i * 3 + 1] / 127, e.nor[i * 3 + 2] / 127); const u = e.uv[i * 2] / 65535; U.push(keep ? 1 - u : u, e.uv[i * 2 + 1] / 65535); B.push(b, 0, 0, 0);
+    }
+    for (let i = 0; i < e.t; i += 3) I.push(base + e.idx[i], base + e.idx[i + (flip < 0 ? 2 : 1)], base + e.idx[i + (flip < 0 ? 1 : 2)]);
   }
-  paint ??= surface({ envMapIntensity: 1.25 });
-  const g = new THREE.Group(), m = new THREE.Mesh(b.geometry(), paint); m.frustumCulled = false; g.add(m); return g;
+  const g = new THREE.BufferGeometry(), n = P.length / 3, W = new Float32Array(n * 4); for (let i = 0; i < n; i++) W[i * 4] = 1;
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+  g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(B, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4)); g.setIndex(I); return (model.geo[name] = g);
 }
-const numbers = {};
-function number(text, color, w, at, turnY, tiltZ = 0) {
-  const mat = numbers[text + color] ??= new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2, map: card(1, 0.8, 256, (x, W, H) => {
-    x.fillStyle = color; x.font = `800 ${H * 1.05}px "Saira Condensed", Impact, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, W / 2, H * 0.54); }) });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.8), mat); m.position.set(...at); m.rotation.set(0, turnY, tiltZ, 'ZYX'); m.frustumCulled = false; return m;
+
+// ---------- paint ----------
+// mask: which paint goes where (all three at once means a light); surface: brightness, roughness, metal; normal: bumps, plus contact shadow in blue
+function coat(team) {
+  const m = new THREE.MeshStandardMaterial({ normalMap: model.normal, envMapIntensity: 1.35 }), c = TEAMS[team];
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { uMask: { value: model.mask }, uSurf: { value: model.surf }, uMain: { value: new THREE.Color(c.main) }, uTrim: { value: new THREE.Color(c.trim) }, uPale: { value: new THREE.Color(c.pale) }, uGlow: { value: new THREE.Color(c.glow) } });
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uMask,uSurf;uniform vec3 uMain,uTrim,uPale,uGlow;')
+      .replace('#include <map_fragment>', `vec3 pk=texture2D(uMask,vNormalMapUv).rgb,sf=texture2D(uSurf,vNormalMapUv).rgb,nm=texture2D(normalMap,vNormalMapUv).rgb;
+        float lit=smoothstep(.3,.95,min(pk.r,min(pk.g,pk.b)));pk*=1.-lit;float bare=max(0.,1.-pk.r-pk.g-pk.b-lit),shade=nm.b;
+        diffuseColor.rgb=(uMain*pk.r+uTrim*pk.g+uPale*pk.b+vec3(.92,.97,1.1)*bare)*sf.r*sf.r*1.3;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=sf.g;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=sf.b;')
+      .replace('#include <normal_fragment_maps>', 'vec3 mapN=vec3(nm.xy*2.-1.,0.);mapN.z=sqrt(max(.01,1.-dot(mapN.xy,mapN.xy)));normal=normalize(tbn*mapN);')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=uGlow*lit*2.1;')
+      .replace('#include <aomap_fragment>', `float spec=clamp(pow(saturate(dot(geometryNormal,geometryViewDir))+shade,exp2(-16.*roughnessFactor-1.))-1.+shade,0.,1.);
+        reflectedLight.indirectDiffuse*=shade;reflectedLight.indirectSpecular*=spec;reflectedLight.directDiffuse*=mix(shade,1.,.45);reflectedLight.directSpecular*=mix(shade,1.,.3);
+        float rim=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),4.);reflectedLight.indirectDiffuse+=rim*shade*(diffuseColor.rgb*.5+vec3(.05,.07,.12))*(.6+.4*normal.y);`);
+  };
+  return m;
 }
+const FACES = 4; // open, half shut, shut, smiling
+function face(color) {
+  const t = card(1, 0.33 * FACES, 512, (x, W, H) => {
+    const h = H / FACES; x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.lineCap = 'round'; x.lineJoin = 'round';
+    for (let f = 0; f < FACES; f++) for (const s of [-1, 1]) {
+      x.save(); x.beginPath(); x.rect(0, f * h, W, h); x.clip(); x.translate(W / 2 + s * W * 0.225, (f + 0.5) * h); x.scale(s, 1); x.shadowColor = color; x.fillStyle = x.strokeStyle = color; x.beginPath();
+      if (f === 3) { x.lineWidth = h * 0.13; x.moveTo(-W * 0.085, h * 0.12); x.quadraticCurveTo(0, -h * 0.34, W * 0.085, h * 0.12); }
+      else { const k = [1, 0.45, 0.06][f], pts = [[-0.105, 0.20], [-0.105, -0.02], [0.095, -0.27], [0.105, 0.04], [0.045, 0.20]]; pts.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a * W, (b * k + 0.05 * (1 - k)) * h)); x.closePath(); x.lineWidth = h * 0.05; }
+      for (const blur of [h * 0.22, h * 0.07]) { x.shadowBlur = blur; if (f < 3) x.fill(); x.stroke(); }
+      x.shadowBlur = 0; x.strokeStyle = x.fillStyle = '#ffffff'; x.globalAlpha = 0.6; x.lineWidth *= f === 3 ? 0.45 : 0.1; if (f < 3) x.fill(); x.stroke(); x.restore();
+    }
+    x.fillStyle = '#0007'; for (let y = 0; y < H; y += 5) x.fillRect(0, y, W, 1.6);
+  });
+  t.flipY = false; t.repeat.set(1, 1 / FACES); return new THREE.MeshBasicMaterial({ map: t, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false });
+}
+const number = (text, ink) => { const t = card(1, 0.8, 256, (x, W, H) => { x.fillStyle = ink; x.font = `800 ${H * 1.05}px "Saira Condensed", Impact, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, W / 2, H * 0.54); }); t.flipY = false; return new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.42, polygonOffset: true, polygonOffsetFactor: -2 }); };
 
 export class Avatar {
   constructor(scene, { team = 'ember', no = '07', self = false } = {}) {
-    this.group = new THREE.Group(); scene.add(this.group);
-    const add = (list, side) => { const g = build(list, team, side); this.group.add(g); return g; }, ink = TEAMS[team].ink || TEAMS[team].pale;
-    this.head = add(HEAD); this.neck = add(NECK); this.body = add(BODY); this.tail = build(TAIL, team); this.tail.position.set(...WAIST); this.body.add(this.tail);
-    this.body.add(number(no, ink, 0.17, [0, -0.156, 0.1665], 0), number(no, ink, 0.085, [0, -0.188, -0.1725], Math.PI)); this.stand = 0; this.sway = V();
-    if (self) for (const g of [this.head, this.neck]) g.traverse((o) => o.layers.set(HEAD_LAYER));
-    this.arms = [-1, 1].map((side) => {
-      const thumb = THUMB.map((p) => ({ ...p, at: [-p.at[0], p.at[1], p.at[2]], tilt: p.tilt.map((v) => -v) }));
-      const a = { side, quat: new THREE.Quaternion(), hand: add([...HAND, ...thumb], side), shoulder: add(SHOULDER_JOINT, side), upper: add(UPPER_ARM), elbow: add(ELBOW), lower: add(FOREARM) };
-      a.shoulder.add(number(no, ink, 0.078, [side * 0.0795, -0.012, 0], side * Math.PI / 2, side * 0.16)); return a;
+    this.group = new THREE.Group(); scene.add(this.group); const b = this.b = {}, bones = BONES.map((n) => { b[n] = new THREE.Bone(); b[n].rotation.order = 'YXZ'; return b[n]; });
+    const hang = (kid, on, x = 0, y = 0, z = 0) => { b[on].add(b[kid]); b[kid].position.set(x, y, z); };
+    for (const n of ['head', 'neck', 'body']) this.group.add(b[n]);
+    for (let i = 0; i < RINGS; i++) hang('ring' + i, i ? 'ring' + (i - 1) : 'body', 0, i ? -0.027 : -0.452, i ? 0 : -0.014);
+    hang('hips', 'ring' + (RINGS - 1), 0, -0.026, 0);
+    this.arms = ['L', 'R'].map((s, i) => {
+      const side = i ? 1 : -1; for (const n of ['shoulder', 'upper', 'elbow', 'lower', 'hand']) this.group.add(b[n + s]);
+      FINGERS.forEach(([x, size, splay], f) => { hang(`f${f}0${s}`, 'hand' + s, x * side, 0, -0.052); b[`f${f}0${s}`].rotation.y = splay * side; hang(`f${f}1${s}`, `f${f}0${s}`, 0, 0, -0.043 * size); hang(`f${f}2${s}`, `f${f}1${s}`, 0, 0, -0.031 * size); });
+      hang('t0' + s, 'hand' + s, -0.047 * side, -0.006, -0.004); hang('t1' + s, 't0' + s, 0, 0, -0.048);
+      return { s, side, quat: Q(), curl: [0.4, 0.4], shoulder: b['shoulder' + s], upper: b['upper' + s], elbow: b['elbow' + s], lower: b['lower' + s], hand: b['hand' + s] };
     });
+    const skel = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())), paint = coat(team), c = TEAMS[team]; this.eyes = face(c.glow);
+    const add = (name, mat, order = 0) => { const m = new THREE.SkinnedMesh(shape(name), mat); m.bind(skel, new THREE.Matrix4()); m.frustumCulled = false; m.renderOrder = order; this.group.add(m); return m; };
+    const mine = [add('head', paint), add('face', this.eyes, 2)]; add('rest', paint); add('no', number(no, c.ink), 1);
+    if (self) for (const m of mine) m.layers.set(HEAD_LAYER);
+    this.stand = 0; this.sway = V(); this.t = Math.random() * 9; this.blink = 2; this.mood = 0;
   }
   // head/hand positions and rotations are all in world space
-  // `clear` is how far the floor is below the head: near it the robot hunches, high up it hangs straight
-  update(dt, head, yaw, hands, quats, headQuat, clear = 0.7, vel = V()) {
-    const turn = (v) => v.applyAxisAngle(UP, yaw), basis = new THREE.Matrix4();
-    // stretch a piece from p to q, keeping its x axis along the hinge
-    const bone = (m, p, q, hinge) => { const y = q.clone().sub(p), n = y.length() || 1; y.divideScalar(n); const z = V().crossVectors(hinge, y).normalize(), x = V().crossVectors(y, z); m.position.copy(p).add(q).multiplyScalar(0.5); m.scale.set(1, n, 1); m.quaternion.setFromRotationMatrix(basis.makeBasis(x, y, z)); };
-    this.head.position.copy(head); this.head.quaternion.copy(headQuat);
-    const ease = 1 - Math.exp(-dt * 9), room = Math.min(1, Math.max(0, (clear - 0.62) / 0.5)), hunch = 1 - (this.stand += (room - this.stand) * ease);
+  // `clear` is how far the floor is below the head: near it the robot crouches on all fours, high up it hangs straight
+  // `curls` is how hard each hand squeezes: [first finger, the rest]
+  update(dt, head, yaw, hands, quats, headQuat, clear = 0.7, vel = V(), curls = [[0, 0], [0, 0]]) {
+    const { b } = this, turn = (v) => v.applyAxisAngle(UP, yaw), basis = new THREE.Matrix4(); this.t += dt; this.blink -= dt;
+    if (this.blink < -0.16) this.blink = 1.5 + Math.random() * 4; const f = this.blink > 0 ? (this.mood ? 3 : 0) : Math.abs(this.blink + 0.08) < 0.04 ? 2 : 1; this.eyes.map.offset.y = f / FACES;
+    // lay a piece of length `len` from p to q, keeping its x axis along the hinge
+    const bone = (m, p, q, hinge, len) => { const y = q.clone().sub(p), n = y.length() || 1; y.divideScalar(n); const z = V().crossVectors(hinge, y).normalize(), x = V().crossVectors(y, z); m.position.copy(p).add(q).multiplyScalar(0.5); m.scale.set(1, n / len, 1); m.quaternion.setFromRotationMatrix(basis.makeBasis(x, y, z)); };
+    b.head.position.copy(head); b.head.quaternion.copy(headQuat);
+    const ease = 1 - Math.exp(-dt * 9), room = Math.min(1, Math.max(0, (clear - 0.66) / 0.6)), low = 1 - (this.stand += (room - this.stand) * ease), idle = Math.sin(this.t * 1.7);
     this.sway.lerp(vel.clone().applyAxisAngle(UP, -yaw).multiplyScalar(0.07 * this.stand).clampLength(0, 0.45), ease);
-    this.body.position.copy(turn(V(...NECK_BASE))).add(head); this.body.rotation.set(-(0.14 + hunch * 0.66) + this.sway.z * 0.5, yaw, 0, 'YXZ');
-    this.tail.rotation.set(-(hunch * 0.72) + this.sway.z, 0, -this.sway.x); this.body.updateMatrixWorld(true);
-    bone(this.neck, this.body.position, V(0, -0.085, 0.085).applyQuaternion(headQuat).add(head), turn(V(1, 0, 0)));
+    b.body.position.copy(turn(NECK_HIGH.clone().lerp(NECK_LOW, low))).add(head); b.body.rotation.set(-(0.10 + low * 0.92) + this.sway.z * 0.5 + idle * 0.008, yaw, 0);
+    const bend = (low * 0.42 - this.sway.z - 0.04 - idle * 0.02) / (RINGS + 1); for (let i = 0; i <= RINGS; i++) b[i < RINGS ? 'ring' + i : 'hips'].rotation.set(-bend, 0, -this.sway.x / (RINGS + 1));
+    b.body.updateMatrixWorld(true);
+    bone(b.neck, b.body.position, SKULL.clone().applyQuaternion(headQuat).add(head), turn(V(1, 0, 0)), 0.122);
     this.arms.forEach((a, i) => {
-      const h = hands[i], want = quats[i].clone();
+      const h = hands[i], want = quats[i].clone(), k6 = 1 - Math.exp(-dt * 16);
       if (h.touching) { // lay the palm flat on the surface
         const n = h.normal, back = V(0, 0, 1).applyQuaternion(want).projectOnPlane(n);
         if (back.lengthSq() < 0.02) back.set(0, -1, 0).applyQuaternion(want).projectOnPlane(n);
         back.normalize(); want.setFromRotationMatrix(basis.makeBasis(V().crossVectors(n, back), n, back));
       }
-      a.quat.slerp(want, 1 - Math.exp(-dt * 28));
-      a.hand.quaternion.copy(a.quat);
-      a.hand.position.copy(h.last); if (h.touching) a.hand.position.addScaledVector(h.normal, -0.034);
-      const wrist = V(0, 0.002, 0.052).applyQuaternion(a.quat).add(a.hand.position), sh = this.body.localToWorld(V(a.side * SHOULDER[0], SHOULDER[1], SHOULDER[2]));
+      a.quat.slerp(want, 1 - Math.exp(-dt * 28)); a.hand.quaternion.copy(a.quat);
+      a.hand.position.copy(h.last); if (h.touching) a.hand.position.addScaledVector(h.normal, -0.028);
+      a.curl = a.curl.map((c, j) => c + ((h.touching ? 0.04 : 0.3) + curls[i][j] * 1.05 - c) * k6);
+      for (let n = 0; n < 4; n++) { const c = a.curl[n ? 1 : 0] * (1 + n * 0.06); b[`f${n}0${a.s}`].rotation.x = -c * 0.8 + (h.touching ? 0.05 : 0); b[`f${n}1${a.s}`].rotation.x = -c * 1.1; b[`f${n}2${a.s}`].rotation.x = -c * 0.75; }
+      b['t0' + a.s].rotation.set(-0.12 - a.curl[1] * 0.35, (0.85 - a.curl[1] * 0.35) * a.side, 0); b['t1' + a.s].rotation.set(0, -(0.25 + a.curl[1] * 0.5) * a.side, 0);
+      const wrist = V(0, 0.002, 0.052).applyQuaternion(a.quat).add(a.hand.position), sh = b.body.localToWorld(V(a.side * SHOULDER[0], SHOULDER[1], SHOULDER[2]));
       const d = wrist.clone().sub(sh), L = Math.max(d.length(), 0.05), k = Math.max(1, L / (UPPER + LOWER - 0.01)), u = UPPER * k, l = LOWER * k;
       d.divideScalar(L);
       const along = (u * u - l * l + L * L) / (2 * L), out = Math.sqrt(Math.max(0, u * u - along * along));
       const hint = turn(V(a.side * 0.8, -0.35, 0.55)).projectOnPlane(d).normalize(), el = sh.clone().addScaledVector(d, along).addScaledVector(hint, out), hinge = V().crossVectors(d, hint).normalize();
-      a.shoulder.position.copy(sh); a.shoulder.quaternion.copy(this.body.quaternion); bone(a.upper, sh, el, hinge); bone(a.lower, wrist, el, hinge);
-      a.elbow.position.copy(el); a.elbow.quaternion.copy(a.lower.quaternion);
+      bone(a.upper, sh, el, hinge, UPPER); a.elbow.position.copy(el); a.elbow.quaternion.copy(a.upper.quaternion); bone(a.lower, wrist, el, hinge.negate(), LOWER);
+      // the shoulder armour follows the arm part of the way
+      const arm = el.clone().sub(sh).normalize().applyQuaternion(b.body.quaternion.clone().invert()), lean = Q().setFromUnitVectors(V(a.side * 0.25, -0.97, 0).normalize(), arm); a.shoulder.position.copy(sh); a.shoulder.quaternion.copy(b.body.quaternion).multiply(Q().slerp(lean, 0.8));
     });
   }
 }
