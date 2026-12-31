@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { World, buildScenery, SPAWN, SEA } from './world.js';
 import { Locomotion } from './locomotion.js';
-import { Avatar } from './avatar.js';
+import { Avatar, HEAD_LAYER } from './avatar.js';
 import { VRInput, ScreenInput } from './input.js';
 import { startSound, thump, rush } from './sound.js';
 
@@ -13,10 +13,12 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enable
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(75, 1, 0.04, 600), rig = new THREE.Group(); rig.add(camera); scene.add(rig);
 const world = new World(), tick = buildScenery(scene, world, renderer), loco = new Locomotion(world), avatar = new Avatar(scene);
 const vr = new VRInput(), flat = new ScreenInput(canvas), UP = new THREE.Vector3(0, 1, 0);
-let mode = 'menu', fresh = true, last = 0, wasLocked = false;
+let mode = 'menu', fresh = true, last = 0, wasLocked = false, selfie = null; // selfie: the direction the see-yourself camera looks from
 
+function setSelfie(on) { selfie = on ? loco.yaw : null; camera.layers[on ? 'enable' : 'disable'](HEAD_LAYER); }
 function respawn(p) { loco.place(SPAWN.at, SPAWN.yaw, p.head, p.hands); }
 function setMode(m) {
+  if (m !== 'screen') setSelfie(false);
   mode = m; document.body.dataset.mode = m; flat.on = m === 'screen'; if (m !== 'screen') flat.release();
   camera.fov = m === 'menu' ? 52 : 80; resize();
 }
@@ -41,7 +43,10 @@ function step(time, frame) {
     if (!inVR) { camera.position.copy(p.head); camera.quaternion.copy(p.quat); }
     const turn = new THREE.Quaternion().setFromAxisAngle(UP, loco.yaw), look = new THREE.Vector3(0, 0, -1).applyQuaternion(p.quat);
     if (Math.hypot(look.x, look.z) > 0.25) avatar.yaw = Math.atan2(-look.x, -look.z);
-    avatar.update(dt, loco.head, loco.yaw + (avatar.yaw || 0), loco.hands, p.quats.map((q) => turn.clone().multiply(q)));
+    avatar.update(dt, loco.head, loco.yaw + (avatar.yaw || 0), loco.hands, p.quats.map((q) => turn.clone().multiply(q)), turn.clone().multiply(p.quat));
+    if (selfie !== null && !inVR) { // stand in front and look back; turning the ape shows its other sides
+      camera.position.set(0.35, 0.05, -1.45).applyAxisAngle(UP, selfie - loco.yaw).add(p.head); camera.lookAt(loco.head.x, loco.head.y - 0.15, loco.head.z);
+    }
   } else if (mode === 'menu') { // slow drift past the great tree
     const a = 1.05 + Math.sin(t * 0.07) * 0.3, wide = innerWidth > innerHeight; rig.position.set(0, 0, 0); rig.rotation.y = 0;
     camera.position.set(Math.cos(a) * 36, 8, Math.sin(a) * 36); camera.lookAt(wide ? -6 : 0, wide ? 7 : 2, 0);
@@ -58,6 +63,7 @@ $('screen').onclick = () => {
 document.addEventListener('pointerlockchange', () => {
   if (document.pointerLockElement) wasLocked = true; else if (wasLocked && mode === 'screen') { setMode('menu'); $('screen').textContent = 'Keep playing'; }
 });
+addEventListener('keydown', (e) => { if (e.code === 'KeyV' && !e.repeat && mode === 'screen') setSelfie(selfie === null); });
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && mode === 'screen') { setMode('menu'); $('screen').textContent = 'Keep playing'; } });
 
 const vrBtn = $('vr'), note = $('note');
